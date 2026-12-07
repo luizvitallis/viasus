@@ -9,8 +9,17 @@
  *                           valores ELETIVO | PRIORITARIO | URGENCIA | EMERGENCIA
  *   - Motivo:               editor Draft.js (react-rte), contenteditable com
  *                           aria-label "Insira o motivo do encaminhamento", 1000 caracteres
+ *   - Resultados de exames (leitura, mapeado do código do PEC 5.6):
+ *       atendimento atual:  seção "Resultados de exames" do Objetivo (perto de
+ *                           [data-testid="botaoAdicionarResultadoExames"]), bloco
+ *                           "Registrado agora" — cada exame é um <h4> com rótulos
+ *                           "Resultado" / "Data de resultado" (InfoLabel: título + valor)
+ *       anteriores:         cartão [data-testid="ProntuarioCard.ResultadoExames"] —
+ *                           nome, "Realizado em dd/mm/aaaa" e o valor
  *
- * A extensão só ESCREVE nesses campos. Não lê nem envia dado do cidadão.
+ * A extensão ESCREVE motivo e risco. Dos resultados de exames, só LÊ os que
+ * correspondem a campos do protocolo aberto, para preencher esses campos no
+ * painel. Nada é guardado nem enviado para fora do PEC.
  */
 (function (global) {
   "use strict";
@@ -160,7 +169,71 @@
     return editor.isConnected && readMotivo(editor) === expected;
   }
 
+  const textOf = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+
+  /** Valor de um InfoLabel (div com 2 filhos: título e conteúdo) dentro de `root`. */
+  function infoLabel(root, title) {
+    for (const el of root.querySelectorAll("div")) {
+      if (el.children.length === 2 && textOf(el.children[0]) === title) return textOf(el.children[1]);
+    }
+    return "";
+  }
+
+  /** Resultados lançados neste atendimento (Objetivo → "Registrado agora"). */
+  function readCurrentExamResults() {
+    const button = document.querySelector('[data-testid="botaoAdicionarResultadoExames"]');
+    let section = button;
+    while (
+      section &&
+      !Array.from(section.querySelectorAll("h3")).some(
+        (h) => normalize(h.textContent) === "RESULTADOS DE EXAMES",
+      )
+    ) {
+      section = section.parentElement;
+    }
+    if (!section) return [];
+    const out = [];
+    for (const h4 of section.querySelectorAll('[data-accordion-component="AccordionItemPanel"] h4')) {
+      const box = h4.parentElement;
+      const valor = infoLabel(box, "Resultado") || infoLabel(box, "Descrição");
+      if (!valor) continue;
+      out.push({
+        exame: textOf(h4),
+        valor,
+        data: infoLabel(box, "Data de resultado") || infoLabel(box, "Data de realização"),
+        origem: "atual",
+      });
+    }
+    return out;
+  }
+
+  /** Últimos resultados de atendimentos anteriores (cartão lateral do prontuário). */
+  function readPreviousExamResults() {
+    const card = document.querySelector('[data-testid="ProntuarioCard.ResultadoExames"]');
+    const root = card && card.parentElement;
+    if (!root) return [];
+    const out = [];
+    for (const p of root.querySelectorAll("p")) {
+      const m = /^Realizado em (\d{2}\/\d{2}\/\d{4})/.exec(textOf(p));
+      if (!m) continue;
+      const item = p.parentElement && p.parentElement.parentElement;
+      if (!item) continue;
+      const exame = textOf(item.querySelector("span"));
+      const valor = Array.from(item.querySelectorAll("p"))
+        .map(textOf)
+        .filter((t) => t && !t.startsWith("Realizado em"))
+        .pop();
+      if (exame && valor) out.push({ exame, valor, data: m[1], origem: "anterior" });
+    }
+    return out;
+  }
+
+  function readExamResults() {
+    return [...readCurrentExamResults(), ...readPreviousExamResults()];
+  }
+
   global.ViaSusPec = {
+    readExamResults,
     MOTIVO_MAX_CHARS,
     normalize,
     findForm,

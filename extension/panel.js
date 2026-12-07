@@ -82,6 +82,8 @@
     .fields label { display: grid; gap: 2px; font-size: 12px; color: #44403c; }
     .fields input { font: inherit; font-size: 13px; padding: 4px 6px; border: 2px solid #d6d3d1; background: #fff; color: #1c1917; }
     .fields input:focus { outline: none; border-color: #065f46; }
+    .fields input.from-pec { border-color: #047857; background: #ecfdf5; }
+    .src { font: 10px/1.3 "IBM Plex Mono", Consolas, monospace; letter-spacing: .06em; color: #047857; }
     .tab {
       all: unset; cursor: pointer;
       position: fixed; top: 120px; right: 0; z-index: 2147483000;
@@ -131,20 +133,22 @@
     let summary = null;
     let tab = null;
     const itemEls = new Map();
+    const fieldEls = new Map();
 
     function buildNode(node, valueKey) {
       const risk = globalThis.ViaSusReferral.nodeRisk(node);
-      const fields = (node.fields || []).map((f) =>
-        h("label", {}, [
-          f.label + (f.unit ? " (" + f.unit + ")" : ""),
-          h("input", {
-            type: f.type === "data" ? "date" : "text",
-            inputmode: f.type === "numero" ? "decimal" : undefined,
-            placeholder: f.placeholder || "",
-            oninput: (e) => handlers.onValue(valueKey(node.id, f.id), e.target.value),
-          }),
-        ]),
-      );
+      const fields = (node.fields || []).map((f) => {
+        const key = valueKey(node.id, f.id);
+        const input = h("input", {
+          type: f.type === "data" ? "date" : "text",
+          inputmode: f.type === "numero" ? "decimal" : undefined,
+          placeholder: f.placeholder || "",
+          oninput: (e) => handlers.onValue(key, e.target.value),
+        });
+        const src = h("span", { class: "src", hidden: true });
+        fieldEls.set(key, { input, src });
+        return h("label", {}, [f.label + (f.unit ? " (" + f.unit + ")" : ""), input, src]);
+      });
       const checkbox = h("input", {
         type: "checkbox",
         onchange: (e) => handlers.onToggle(node.id, e.target.checked),
@@ -174,6 +178,7 @@
     function mount(state) {
       shadow.querySelectorAll(".panel, .tab").forEach((el) => el.remove());
       itemEls.clear();
+      fieldEls.clear();
       const p = state.protocol;
       protocolId = p.id;
       const url = state.baseUrl + "/" + state.tenant + "/protocolos/" + p.slug;
@@ -280,6 +285,18 @@
           els.li.classList.toggle("on", on);
         }
         renderSummary(state);
+      },
+      /**
+       * Valor que veio dos resultados de exames do PEC. `source` é o texto da
+       * origem ("do PEC · atendimento atual"); null tira a marcação.
+       */
+      setFieldValue(key, value, source) {
+        const els = fieldEls.get(key);
+        if (!els) return;
+        if (els.input.value !== value) els.input.value = value;
+        els.input.classList.toggle("from-pec", !!source);
+        els.src.hidden = !source;
+        els.src.textContent = source || "";
       },
       /** Elemento focado dentro do painel (pra devolver o foco após escrever no PEC). */
       activeElement() {

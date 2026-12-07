@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Política de privacidade — Extensão ViaSus PEC",
   description:
-    "Como a extensão ViaSus PEC trata dados no e-SUS PEC: não coleta, não guarda e não envia dado do cidadão nem do profissional.",
+    "Como a extensão ViaSus PEC trata dados no e-SUS PEC: lê só o que precisa na tela, não guarda e não envia dado do cidadão nem do profissional.",
 };
 
 const sections = [
@@ -12,13 +12,14 @@ const sections = [
     title: "O que a extensão faz",
     body: [
       "A extensão ViaSus PEC atua apenas nas páginas do e-SUS PEC do município (https://esus.caucaia.ce.gov.br). Quando o profissional abre um encaminhamento para serviço especializado, ela lê o campo Especialidade para saber qual protocolo de encaminhamento do ViaSus mostrar no painel lateral.",
-      "Conforme o profissional marca os itens do protocolo, a extensão escreve nos campos Motivo do encaminhamento e Classificação de risco do formulário. Ela não lê nenhum outro campo do prontuário.",
+      "Quando o protocolo tem campos de resultado de exame (ex.: colesterol total, HbA1c), a extensão lê na mesma tela os resultados de exames já registrados no prontuário — os lançados no atendimento atual e os últimos de atendimentos anteriores — e preenche no painel só os campos correspondentes. O profissional confere e pode alterar qualquer valor.",
+      "Conforme o profissional marca os itens do protocolo, a extensão escreve nos campos Motivo do encaminhamento e Classificação de risco do formulário. Além da Especialidade e dos resultados de exames, ela não lê nenhum outro campo do prontuário.",
     ],
   },
   {
     title: "Dados que a extensão NÃO coleta",
     body: [
-      "A extensão não coleta, não guarda e não envia dado do cidadão (nome, CNS, CPF, endereço, histórico clínico ou qualquer outro), nem dado do profissional (login, senha, lotação). O texto do motivo é montado no próprio navegador e escrito direto no formulário do PEC.",
+      "A extensão não coleta, não guarda e não envia dado do cidadão (nome, CNS, CPF, endereço, resultados de exames, histórico clínico ou qualquer outro), nem dado do profissional (login, senha, lotação). Os resultados de exames lidos ficam só na memória da página enquanto ela está aberta. O texto do motivo é montado no próprio navegador e escrito direto no formulário do PEC.",
       "Não há rastreamento, cookies próprios, analytics nem publicidade.",
     ],
   },
@@ -67,7 +68,7 @@ export default function ExtensionPrivacyPage() {
         <h1 className="mt-4 font-serif font-semibold text-3xl sm:text-4xl text-stone-950 leading-tight">
           Política de privacidade
         </h1>
-        <p className="mt-3 text-stone-600">Atualizada em 6 de novembro de 2026.</p>
+        <p className="mt-3 text-stone-600">Atualizada em 7 de dezembro de 2026.</p>
 
         <div className="mt-10 border-2 border-stone-900 bg-white divide-y-2 divide-stone-200">
           {sections.map((s) => (

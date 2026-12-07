@@ -1,0 +1,68 @@
+/**
+ * Correspondência entre resultados de exames do PEC e campos de resultado do
+ * protocolo (extension/exams.js). Roda junto com `pnpm test:extension`.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+
+type Result = { exame: string; valor: string; data?: string; origem: "atual" | "anterior" };
+interface Exams {
+  matches(field: string, exam: string): boolean;
+  formatValue(v: string): string;
+  findResult(field: string, results: Result[]): (Result & { valor: string }) | null;
+}
+
+const sandbox: Record<string, unknown> = {};
+sandbox.globalThis = sandbox;
+runInNewContext(readFileSync(join(__dirname, "..", "extension", "exams.js"), "utf8"), sandbox);
+const X = sandbox.ViaSusExams as Exams;
+
+let failures = 0;
+const check = (name: string, got: unknown, want: unknown) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) failures++;
+  console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `\n    esperado ${JSON.stringify(want)}\n    veio     ${JSON.stringify(got)}`}`);
+};
+
+// [rótulo do campo no protocolo, nome do exame no PEC, casa?]
+const pairs: [string, string, boolean][] = [
+  ["colesterol total", "Dosagem de colesterol total (mg/dL)", true],
+  ["colesterol total", "Dosagem de colesterol HDL (mg/dL)", false],
+  ["HDL", "Dosagem de colesterol HDL (mg/dL)", true],
+  ["HDL", "Dosagem de colesterol LDL (mg/dL)", false],
+  ["LDL", "Dosagem de colesterol LDL (mg/dL)", true],
+  ["HbA1c", "Dosagem de hemoglobina glicosilada (%)", true],
+  ["HbA1c", "Dosagem de glicose (mg/dL)", false],
+  ["Glicemia de jejum", "Dosagem de glicose (mg/dL)", true],
+  ["Creatinina", "Dosagem de creatinina (mg/dL)", true],
+  ["Creatinina", "Dosagem de microalbumina na urina", false],
+  ["Triglicerídeos", "Dosagem de triglicerídeos (mg/dL)", true],
+  ["TSH", "Dosagem de hormônio tireoestimulante (TSH)", true],
+  ["TSH", "Dosagem de tiroxina livre (T4 livre)", false],
+  ["T4 livre", "Dosagem de tiroxina livre (T4 livre)", true],
+  ["Potássio", "Dosagem de potássio", true],
+  ["Ferritina", "Dosagem de ferritina", true],
+  ["Hemograma", "Dosagem de colesterol total (mg/dL)", false],
+];
+for (const [field, exam, want] of pairs) check(`"${field}" × "${exam}"`, X.matches(field, exam), want);
+
+for (const [raw, want] of [["200,00", "200"], ["7,20", "7,2"], ["0,0", "0"], ["1,05", "1,05"], ["NR", "NR"], ["100", "100"]]) {
+  check(`valor "${raw}"`, X.formatValue(raw), want);
+}
+
+const results: Result[] = [
+  { exame: "Dosagem de colesterol total (mg/dL)", valor: "180,00", data: "07/10/2026", origem: "anterior" },
+  { exame: "Dosagem de colesterol total (mg/dL)", valor: "200,00", data: "07/12/2026", origem: "atual" },
+  { exame: "Dosagem de creatinina (mg/dL)", valor: "1,10", data: "01/03/2026", origem: "anterior" },
+  { exame: "Dosagem de creatinina (mg/dL)", valor: "1,30", data: "02/09/2026", origem: "anterior" },
+];
+check("atendimento atual vence o anterior", X.findResult("colesterol total", results)?.valor, "200");
+check("entre anteriores, o mais recente", X.findResult("creatinina", results)?.valor, "1,3");
+check("sem exame correspondente", X.findResult("HbA1c", results), null);
+
+if (failures) {
+  console.error(`\n${failures} caso(s) falharam.`);
+  process.exit(1);
+}
+console.log("\nResultados de exames: todos os casos passaram.");

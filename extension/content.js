@@ -18,6 +18,7 @@
 
   const R = globalThis.ViaSusReferral;
   const PEC = globalThis.ViaSusPec;
+  const X = globalThis.ViaSusExams;
   const TICK_MS = 700;
   const VALUE_DEBOUNCE_MS = 450;
 
@@ -28,6 +29,10 @@
     protocol: null,
     checked: new Set(),
     values: {},
+    // Campos preenchidos com resultado de exame do PEC (chave → origem) e os
+    // que o profissional digitou — esses a extensão não sobrescreve mais.
+    examValues: {},
+    typedKeys: new Set(),
     justification: "",
     risk: null,
     lastWrittenMotivo: null,
@@ -72,6 +77,8 @@
     state.protocol = protocol;
     state.checked = new Set();
     state.values = {};
+    state.examValues = {};
+    state.typedKeys = new Set();
     state.justification = "";
     state.risk = null;
     state.lastWrittenMotivo = null;
@@ -106,6 +113,49 @@
     state.justification = R.generateJustification(data, state.checked, state.values);
     state.risk = R.computeRisk(data.tree, state.checked);
     state.copied = false;
+  }
+
+  /** Campos de resultado do protocolo (as datas ficam com o profissional). */
+  function resultFields(nodes, out = []) {
+    for (const n of nodes) {
+      for (const f of n.fields || []) {
+        if (f.type !== "data") out.push({ key: R.valueKey(n.id, f.id), label: f.label });
+      }
+      if (n.children) resultFields(n.children, out);
+    }
+    return out;
+  }
+
+  /**
+   * Preenche os campos de resultado com os exames lançados no PEC (atendimento
+   * atual primeiro, depois os anteriores). Campo que o profissional digitou
+   * não é tocado; campo vindo do PEC acompanha se o exame mudar ou sumir.
+   */
+  function fillFromExams() {
+    if (!state.protocol || !panel) return;
+    const results = PEC.readExamResults();
+    let changed = false;
+    for (const { key, label } of resultFields(state.protocol.referral_data.tree)) {
+      if (state.typedKeys.has(key)) continue;
+      const hit = X.findResult(label, results);
+      if (hit) {
+        const source = hit.origem === "atual" ? "do PEC · atendimento atual" : "do PEC · " + hit.data;
+        if (state.values[key] === hit.valor && state.examValues[key] === source) continue;
+        state.values[key] = hit.valor;
+        state.examValues[key] = source;
+        panel.setFieldValue(key, hit.valor, source);
+        changed = true;
+      } else if (key in state.examValues) {
+        delete state.examValues[key];
+        state.values[key] = "";
+        panel.setFieldValue(key, "", null);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    recompute();
+    render();
+    if (state.checked.size) scheduleSync(VALUE_DEBOUNCE_MS);
   }
 
   function scheduleSync(delay) {
@@ -189,6 +239,11 @@
     },
     onValue(key, value) {
       state.values[key] = value;
+      state.typedKeys.add(key);
+      if (key in state.examValues) {
+        delete state.examValues[key];
+        panel.setFieldValue(key, value, null);
+      }
       recompute();
       render();
       scheduleSync(VALUE_DEBOUNCE_MS);
@@ -242,10 +297,12 @@
       if (!panel) panel = globalThis.ViaSusPanel.createPanel(handlers);
       recompute();
       render();
+      fillFromExams();
       return;
     }
 
     if (form && state.protocol && !syncing) detectManualEdits(form);
+    if (form && state.protocol) fillFromExams();
   }
 
   // Começa a observar já; a lista de protocolos chega quando a busca terminar

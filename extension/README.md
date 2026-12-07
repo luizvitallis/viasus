@@ -42,13 +42,21 @@ No editor do ViaSus, no protocolo de encaminhamento:
   aquele campo e oferece voltar ao gerado.
 - Risco Emergência → alerta para encaminhar à UPA / SAMU 192.
 - Sem internet → usa a última cópia baixada dos protocolos.
-- A extensão **não lê nem envia** dado do cidadão; só escreve nos campos.
+- Campos de resultado do protocolo (ex.: colesterol total, HbA1c) vêm
+  preenchidos com os resultados de exames do prontuário: primeiro os lançados
+  no atendimento atual (Objetivo → Resultados de exames), depois os últimos do
+  cartão lateral. Campo digitado à mão não é sobrescrito. Datas ficam com o
+  profissional.
+- A extensão lê só a Especialidade e os resultados de exames que batem com
+  campos do protocolo; **não guarda nem envia** dado do cidadão. Escreve só no
+  motivo e no risco.
 
 ## Arquivos
 
 | Arquivo | Papel |
 |---|---|
 | `pec.js` | Tudo que depende do HTML do PEC (seletores dos campos). Atualização do PEC quebrou? É aqui. |
+| `exams.js` | Liga resultado de exame do PEC ao campo do protocolo (sinônimos: HbA1c = hemoglobina glicosilada etc.). |
 | `referral.js` | Gerador do motivo e do risco — cópia de `lib/referral.ts`. Mudou um, mude o outro e rode `pnpm test:extension`. |
 | `panel.js` | Painel lateral (Shadow DOM). |
 | `content.js` | Orquestra: detecta especialidade, sincroniza com o PEC. |

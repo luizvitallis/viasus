@@ -59,7 +59,7 @@ async function getProtocols(force) {
 // script sozinhas — injeta nelas para não exigir F5 do profissional.
 // Mantenha igual a content_scripts.matches do manifest.
 const PEC_URLS = ["https://esus.caucaia.ce.gov.br/*", "http://localhost:8080/*", "http://127.0.0.1:8080/*"];
-const CONTENT_FILES = ["referral.js", "pec.js", "panel.js", "content.js"];
+const CONTENT_FILES = ["referral.js", "exams.js", "pec.js", "panel.js", "content.js"];
 
 chrome.runtime.onInstalled.addListener(async () => {
   const tabs = await chrome.tabs.query({ url: PEC_URLS });
