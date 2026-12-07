@@ -21,6 +21,7 @@
   const X = globalThis.ViaSusExams;
   const TICK_MS = 700;
   const VALUE_DEBOUNCE_MS = 450;
+  const API_REFRESH_MS = 15000;
 
   const state = {
     protocols: [],
@@ -33,6 +34,9 @@
     // que o profissional digitou — esses a extensão não sobrescreve mais.
     examValues: {},
     typedKeys: new Set(),
+    // Resultados vindos da API do PEC (histórico + rascunho do atendimento).
+    apiResults: [],
+    apiFetchedAt: 0,
     justification: "",
     risk: null,
     lastWrittenMotivo: null,
@@ -79,6 +83,8 @@
     state.values = {};
     state.examValues = {};
     state.typedKeys = new Set();
+    state.apiResults = [];
+    state.apiFetchedAt = 0;
     state.justification = "";
     state.risk = null;
     state.lastWrittenMotivo = null;
@@ -119,7 +125,7 @@
   function resultFields(nodes, out = []) {
     for (const n of nodes) {
       for (const f of n.fields || []) {
-        if (f.type !== "data") out.push({ key: R.valueKey(n.id, f.id), label: f.label });
+        if (f.type !== "data") out.push({ key: R.valueKey(n.id, f.id), label: f.label, type: f.type });
       }
       if (n.children) resultFields(n.children, out);
     }
@@ -133,13 +139,16 @@
    */
   function fillFromExams() {
     if (!state.protocol || !panel) return;
-    const results = PEC.readExamResults();
+    const results = [...PEC.readExamResults(), ...state.apiResults];
     let changed = false;
-    for (const { key, label } of resultFields(state.protocol.referral_data.tree)) {
+    for (const { key, label, type } of resultFields(state.protocol.referral_data.tree)) {
       if (state.typedKeys.has(key)) continue;
-      const hit = X.findResult(label, results);
+      const hit = X.findResult(label, results, type);
       if (hit) {
-        const source = hit.origem === "atual" ? "do PEC · atendimento atual" : "do PEC · " + hit.data;
+        const source =
+          hit.origem === "atual"
+            ? "do PEC · atendimento atual"
+            : "do PEC · " + (X.formatDate(hit.data) || "atendimento anterior");
         if (state.values[key] === hit.valor && state.examValues[key] === source) continue;
         state.values[key] = hit.valor;
         state.examValues[key] = source;
@@ -156,6 +165,28 @@
     recompute();
     render();
     if (state.checked.size) scheduleSync(VALUE_DEBOUNCE_MS);
+  }
+
+  let fetchingExams = false;
+
+  /** Busca (de novo) o histórico de resultados na API do PEC. */
+  async function refreshApiResults() {
+    if (fetchingExams || !state.protocol || !resultFields(state.protocol.referral_data.tree).length) return;
+    fetchingExams = true;
+    const protocolId = state.protocol.id;
+    try {
+      const results = await PEC.fetchExamResults();
+      if (!state.protocol || state.protocol.id !== protocolId) return;
+      state.apiResults = results;
+      const atual = results.filter((r) => r.origem === "atual").length;
+      console.info(`[ViaSus] resultados de exames no PEC: ${atual} do atendimento atual, ${results.length - atual} anteriores`);
+      fillFromExams();
+    } catch (err) {
+      console.warn("[ViaSus] não consegui buscar os resultados de exames no PEC:", err && err.message);
+    } finally {
+      state.apiFetchedAt = Date.now();
+      fetchingExams = false;
+    }
   }
 
   function scheduleSync(delay) {
@@ -298,11 +329,15 @@
       recompute();
       render();
       fillFromExams();
+      refreshApiResults();
       return;
     }
 
     if (form && state.protocol && !syncing) detectManualEdits(form);
-    if (form && state.protocol) fillFromExams();
+    if (form && state.protocol) {
+      fillFromExams();
+      if (Date.now() - state.apiFetchedAt > API_REFRESH_MS) refreshApiResults();
+    }
   }
 
   // Começa a observar já; a lista de protocolos chega quando a busca terminar

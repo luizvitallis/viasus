@@ -43,10 +43,11 @@ No editor do ViaSus, no protocolo de encaminhamento:
 - Risco Emergência → alerta para encaminhar à UPA / SAMU 192.
 - Sem internet → usa a última cópia baixada dos protocolos.
 - Campos de resultado do protocolo (ex.: colesterol total, HbA1c) vêm
-  preenchidos com os resultados de exames do prontuário: primeiro os lançados
-  no atendimento atual (Objetivo → Resultados de exames), depois os últimos do
-  cartão lateral. Campo digitado à mão não é sobrescrito. Datas ficam com o
-  profissional.
+  preenchidos só com o número do resultado de exame do prontuário: primeiro o
+  do atendimento atual (tela + rascunho do atendimento), depois o mais recente
+  do histórico (consulta `resultadosExame` na API do próprio PEC, com a sessão
+  do profissional). Campo digitado à mão não é sobrescrito. Datas ficam com o
+  profissional. O console mostra quantos resultados foram achados (sem valores).
 - A extensão lê só a Especialidade e os resultados de exames que batem com
   campos do protocolo; **não guarda nem envia** dado do cidadão. Escreve só no
   motivo e no risco.

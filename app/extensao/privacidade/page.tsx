@@ -12,14 +12,14 @@ const sections = [
     title: "O que a extensão faz",
     body: [
       "A extensão ViaSus PEC atua apenas nas páginas do e-SUS PEC do município (https://esus.caucaia.ce.gov.br). Quando o profissional abre um encaminhamento para serviço especializado, ela lê o campo Especialidade para saber qual protocolo de encaminhamento do ViaSus mostrar no painel lateral.",
-      "Quando o protocolo tem campos de resultado de exame (ex.: colesterol total, HbA1c), a extensão lê na mesma tela os resultados de exames já registrados no prontuário — os lançados no atendimento atual e os últimos de atendimentos anteriores — e preenche no painel só os campos correspondentes. O profissional confere e pode alterar qualquer valor.",
+      "Quando o protocolo tem campos de resultado de exame (ex.: colesterol total, HbA1c), a extensão consulta, no próprio PEC e com a sessão do profissional, os resultados de exames do prontuário — os lançados no atendimento atual e o histórico de resultados (o mesmo da tela “Histórico de resultados de exames”) — e preenche no painel só os campos correspondentes, com o valor numérico. A consulta pede só os dados dos exames, nenhum dado de identificação do cidadão. O profissional confere e pode alterar qualquer valor.",
       "Conforme o profissional marca os itens do protocolo, a extensão escreve nos campos Motivo do encaminhamento e Classificação de risco do formulário. Além da Especialidade e dos resultados de exames, ela não lê nenhum outro campo do prontuário.",
     ],
   },
   {
     title: "Dados que a extensão NÃO coleta",
     body: [
-      "A extensão não coleta, não guarda e não envia dado do cidadão (nome, CNS, CPF, endereço, resultados de exames, histórico clínico ou qualquer outro), nem dado do profissional (login, senha, lotação). Os resultados de exames lidos ficam só na memória da página enquanto ela está aberta. O texto do motivo é montado no próprio navegador e escrito direto no formulário do PEC.",
+      "A extensão não coleta, não guarda e não envia dado do cidadão (nome, CNS, CPF, endereço, resultados de exames, histórico clínico ou qualquer outro), nem dado do profissional (login, senha, lotação). Os resultados de exames consultados ficam só na memória da página enquanto ela está aberta e não saem do computador para nenhum outro lugar além do próprio PEC. O texto do motivo é montado no próprio navegador e escrito direto no formulário do PEC.",
       "Não há rastreamento, cookies próprios, analytics nem publicidade.",
     ],
   },

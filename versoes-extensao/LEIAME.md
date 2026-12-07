@@ -21,7 +21,8 @@ Material de publicação na loja (textos, imagens, passo a passo):
 | Versão | Data | O que mudou | Testada no PEC |
 |---|---|---|---|
 | 1.0.0 | 06/11/2026 | Primeira versão para a loja: PEC de produção, ícones, preenchimento do motivo sem derrubar o PEC, ativação em abas já abertas, risco pelo emoji do rótulo. | Produção (versão anterior à 5.6). Análise de compatibilidade com a 5.6 em 10/11/2026: nada quebrou (ver abaixo). |
-| 1.1.0 | 07/12/2026 | Campos de resultado do protocolo vêm preenchidos com os resultados de exames do prontuário (atendimento atual primeiro, depois os anteriores do cartão lateral); campo digitado à mão não é sobrescrito. Política de privacidade e textos da loja atualizados (a extensão passa a ler resultados de exames na tela). | Estrutura do PEC 5.6.5 (local e produção iguais) mapeada pelo código do PEC e testada em página que a reproduz. Falta teste num atendimento real. |
+| 1.1.0 | 07/12/2026 | Campos de resultado do protocolo vêm preenchidos com os resultados de exames do prontuário (atendimento atual primeiro, depois os anteriores do cartão lateral); campo digitado à mão não é sobrescrito. Política de privacidade e textos da loja atualizados (a extensão passa a ler resultados de exames na tela). | Teste num atendimento real (07/12/2026): **falhou** — não puxou o atendimento atual e só alguns exames anteriores (o cartão lateral mostra só os 3 últimos). Substituída pela 1.1.1. |
+| 1.1.1 | 07/12/2026 | Resultados vêm da API do próprio PEC (mesma consulta do "Histórico de resultados de exames" + rascunho do atendimento em andamento), além da tela: histórico completo e o atendimento atual. Só o número do resultado entra no campo (a unidade já vem do protocolo). Console mostra quantos resultados foram achados. | Testada com servidor que imita a API do PEC 5.6.5. Falta teste num atendimento real. |
 
 ## Compatibilidade com versões do e-SUS PEC
 

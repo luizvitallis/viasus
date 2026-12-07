@@ -72,30 +72,55 @@
     return f.length >= 4 && (e === f || e.includes(f));
   }
 
-  /** "200,00" → "200"; "7,20" → "7,2". Texto não numérico fica como veio. */
-  function formatValue(raw) {
-    const v = (raw || "").replace(/\s+/g, " ").trim();
-    const m = /^(-?\d+)[.,](\d+)$/.exec(v);
-    if (!m) return v;
-    const frac = m[2].replace(/0+$/, "");
-    return frac ? `${m[1]},${frac}` : m[1];
+  /**
+   * Só o número do resultado — a unidade já vem do protocolo:
+   * "200,00" → "200"; "7,20 %" → "7,2"; "NR" → null.
+   */
+  function numericValue(raw) {
+    // Número solto — não o de dentro de "HbA1c", "T4", "B12".
+    const m = /(?<![\p{L}\d.,])-?\d+(?:[.,]\d+)?/u.exec((raw || "").replace(/\s+/g, " "));
+    if (!m) return null;
+    const [int, frac = ""] = m[0].split(/[.,]/);
+    const f = frac.replace(/0+$/, "");
+    return f ? `${int},${f}` : int;
+  }
+
+  /** "2026-09-16" ou "16/09/2026" → milissegundos (0 se não houver data). */
+  function dateTime(d) {
+    let m = /(\d{4})-(\d{2})-(\d{2})/.exec(d || "");
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d || "");
+    return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : 0;
+  }
+
+  /** "2026-09-16" → "16/09/2026"; data já no formato brasileiro fica igual. */
+  function formatDate(d) {
+    const m = /(\d{4})-(\d{2})-(\d{2})/.exec(d || "");
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : d || "";
   }
 
   /**
    * Melhor resultado para o campo: o do atendimento atual vence; depois o
    * mais recente dos anteriores.
    * @param {{exame:string, valor:string, data?:string, origem:"atual"|"anterior"}[]} results
+   * @param {string} [fieldType] "numero" | "texto" — campo numérico só aceita número
    */
-  function findResult(fieldLabel, results) {
-    const hits = results.filter((r) => r.valor && matches(fieldLabel, r.exame));
+  function findResult(fieldLabel, results, fieldType) {
+    const hits = results
+      .filter((r) => r.valor && matches(fieldLabel, r.exame))
+      .map((r) => {
+        const num = numericValue(r.valor);
+        // Campo numérico com resultado sem número ("NR", "Normal"): não serve.
+        const valor = num !== null ? num : fieldType === "numero" ? null : r.valor.trim();
+        return valor === null ? null : { ...r, valor };
+      })
+      .filter(Boolean);
     if (!hits.length) return null;
-    const time = (d) => {
-      const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d || "");
-      return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : 0;
-    };
-    hits.sort((a, b) => (a.origem === b.origem ? time(b.data) - time(a.data) : a.origem === "atual" ? -1 : 1));
-    return { ...hits[0], valor: formatValue(hits[0].valor) };
+    hits.sort((a, b) =>
+      a.origem === b.origem ? dateTime(b.data) - dateTime(a.data) : a.origem === "atual" ? -1 : 1,
+    );
+    return hits[0];
   }
 
-  global.ViaSusExams = { normalize, canonical, matches, formatValue, findResult };
+  global.ViaSusExams = { normalize, canonical, matches, numericValue, formatDate, findResult };
 })(globalThis);

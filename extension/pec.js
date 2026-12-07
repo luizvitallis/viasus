@@ -16,6 +16,9 @@
  *                           "Resultado" / "Data de resultado" (InfoLabel: título + valor)
  *       anteriores:         cartão [data-testid="ProntuarioCard.ResultadoExames"] —
  *                           nome, "Realizado em dd/mm/aaaa" e o valor
+ *       histórico completo: API do próprio PEC (POST /api/graphql, sessão do
+ *                           profissional + X-XSRF-TOKEN): resultadosExame do prontuário
+ *                           e o rascunho do atendimento em andamento
  *
  * A extensão ESCREVE motivo e risco. Dos resultados de exames, só LÊ os que
  * correspondem a campos do protocolo aberto, para preencher esses campos no
@@ -232,8 +235,93 @@
     return [...readCurrentExamResults(), ...readPreviousExamResults()];
   }
 
+  // ---- Histórico completo pela API do próprio PEC (mesma consulta da tela
+  // "Histórico de resultados de exames"), com a sessão do profissional. Só os
+  // campos de exame são pedidos — nada de identificação do cidadão.
+  const GQL_ATENDIMENTO = `query ViaSusAtendimento($id: ID!) {
+  atendimento(id: $id) { id prontuario { id } atendimentoProfissional { id rascunho } }
+}`;
+  const GQL_RESULTADOS = `query ViaSusResultadosExame($input: ResultadosExameQueryInput!) {
+  resultadosExame(input: $input) {
+    content {
+      id exame { id descricao } resultado dataRealizacao dataResultado
+      especifico { id valor } atendimentoProfissionalResultado { id }
+    }
+  }
+}`;
+
+  async function gql(query, variables) {
+    const cookie = document.cookie.split("; ").find((c) => c.startsWith("XSRF-TOKEN="));
+    const res = await fetch("/api/graphql", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: Object.assign(
+        { "Content-Type": "application/json" },
+        cookie ? { "X-XSRF-TOKEN": decodeURIComponent(cookie.slice("XSRF-TOKEN=".length)) } : {},
+      ),
+      body: JSON.stringify({ query, variables }),
+    });
+    if (!res.ok) throw new Error("PEC respondeu " + res.status);
+    const body = await res.json();
+    if (!body.data) throw new Error((body.errors && body.errors[0] && body.errors[0].message) || "resposta vazia");
+    return body.data;
+  }
+
+  /** Atendimento aberto: /lista-atendimento/atendimento/86/soap → "86". */
+  function atendimentoId() {
+    const m = /\/atendimento\/(\d+)/.exec(location.pathname);
+    return m ? m[1] : null;
+  }
+
+  /**
+   * Resultados lançados neste atendimento e ainda não finalizados: o PEC
+   * guarda o formulário em andamento como rascunho (JSON). Procura qualquer
+   * objeto com `exame.descricao` + `resultado`.
+   */
+  function draftResults(rascunho) {
+    let draft;
+    try {
+      draft = typeof rascunho === "string" ? JSON.parse(rascunho) : rascunho;
+    } catch {
+      return [];
+    }
+    const out = [];
+    (function walk(v) {
+      if (!v || typeof v !== "object") return;
+      if (Array.isArray(v)) return v.forEach(walk);
+      const exame = v.exame && v.exame.descricao;
+      const valor = v.resultado != null ? v.resultado : v.especifico && v.especifico.valor;
+      if (exame && valor != null && String(valor).trim()) {
+        out.push({ exame, valor: String(valor), data: v.dataResultado || v.dataRealizado || "", origem: "atual" });
+        return;
+      }
+      Object.values(v).forEach(walk);
+    })(draft);
+    return out;
+  }
+
+  /** Rascunho do atendimento atual + todos os resultados salvos do prontuário. */
+  async function fetchExamResults() {
+    const id = atendimentoId();
+    if (!id) return [];
+    const { atendimento } = await gql(GQL_ATENDIMENTO, { id });
+    if (!atendimento || !atendimento.prontuario) return [];
+    const prof = atendimento.atendimentoProfissional || {};
+    const { resultadosExame } = await gql(GQL_RESULTADOS, {
+      input: { prontuarioId: atendimento.prontuario.id, pageParams: { unpaged: true } },
+    });
+    const saved = ((resultadosExame && resultadosExame.content) || []).map((r) => ({
+      exame: (r.exame && r.exame.descricao) || "",
+      valor: r.resultado != null && String(r.resultado).trim() ? String(r.resultado) : r.especifico && r.especifico.valor != null ? String(r.especifico.valor) : "",
+      data: r.dataResultado || r.dataRealizacao || "",
+      origem: r.atendimentoProfissionalResultado && r.atendimentoProfissionalResultado.id === prof.id ? "atual" : "anterior",
+    }));
+    return [...draftResults(prof.rascunho), ...saved];
+  }
+
   global.ViaSusPec = {
     readExamResults,
+    fetchExamResults,
     MOTIVO_MAX_CHARS,
     normalize,
     findForm,

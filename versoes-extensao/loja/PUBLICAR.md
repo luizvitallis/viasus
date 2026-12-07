@@ -90,14 +90,14 @@ Ao abrir um encaminhamento para serviço especializado no PEC e escolher a espec
 
 • o campo "Motivo do encaminhamento" é preenchido com um texto padronizado, já com os critérios do protocolo;
 • a "Classificação de risco" é marcada com o maior risco entre os itens marcados (Eletivo, Prioritário, Urgência ou Emergência);
-• os campos de resultado de exame do protocolo (ex.: colesterol total, HbA1c) já vêm preenchidos com os resultados registrados no prontuário — do atendimento atual ou dos anteriores — e o profissional confere;
+• os campos de resultado de exame do protocolo (ex.: colesterol total, HbA1c) já vêm preenchidos com o valor dos resultados registrados no prontuário — do atendimento atual ou do histórico de resultados do PEC — e o profissional confere;
 • situações de emergência mostram o alerta para encaminhar à UPA / SAMU 192.
 
 O profissional continua no controle: se editar o motivo ou trocar o risco à mão, a extensão não sobrescreve e oferece voltar ao texto gerado.
 
 Funciona sem internet com a última versão baixada dos protocolos.
 
-Privacidade: a extensão não coleta, não guarda e não envia dado do cidadão nem do profissional. Ela só baixa do ViaSus os protocolos publicados pelo município (conteúdo público), lê na tela os resultados de exames que correspondem aos campos do protocolo e escreve nos campos de motivo e risco do formulário.
+Privacidade: a extensão não coleta, não guarda e não envia dado do cidadão nem do profissional. Ela só baixa do ViaSus os protocolos publicados pelo município (conteúdo público), consulta no próprio PEC, com a sessão do profissional, os resultados de exames que correspondem aos campos do protocolo e escreve nos campos de motivo e risco do formulário.
 
 Funciona apenas no e-SUS PEC de Caucaia (esus.caucaia.ce.gov.br). Não é produto oficial do Ministério da Saúde nem do e-SUS APS.
 ```
