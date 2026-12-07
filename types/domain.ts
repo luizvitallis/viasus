@@ -121,6 +121,12 @@ export interface ReferralNode {
  */
 export type ReferralValues = Record<string, string>;
 
+/**
+ * Data do exame de onde veio cada valor (chave igual à de ReferralValues,
+ * `dd/mm/aaaa`). Só a extensão do PEC preenche; o motivo agrupa por data.
+ */
+export type ReferralValueDates = Record<string, string>;
+
 export const REFERRAL_FIELD_TYPE_LABEL: Record<ReferralFieldType, string> = {
   texto: "Texto",
   numero: "Número",

@@ -205,7 +205,7 @@
       out.push({
         exame: textOf(h4),
         valor,
-        data: infoLabel(box, "Data de resultado") || infoLabel(box, "Data de realização"),
+        data: infoLabel(box, "Data de realização") || infoLabel(box, "Data de resultado"),
         origem: "atual",
       });
     }
@@ -320,7 +320,7 @@
       const exame = v.exame && v.exame.descricao;
       const valor = v.resultado != null ? v.resultado : v.especifico && v.especifico.valor;
       if (exame && valor != null && String(valor).trim()) {
-        out.push({ exame, valor: String(valor), data: v.dataResultado || v.dataRealizado || "", origem: "atual" });
+        out.push({ exame, valor: String(valor), data: v.dataRealizado || v.dataResultado || "", origem: "atual" });
         return;
       }
       Object.values(v).forEach(walk);
@@ -347,7 +347,7 @@
           : r.especifico && r.especifico.valor != null
             ? String(r.especifico.valor)
             : "",
-      data: r.dataResultado || r.dataRealizacao || "",
+      data: r.dataRealizacao || r.dataResultado || "",
       origem: r.atendimentoProfissionalResultado && r.atendimentoProfissionalResultado.id === prof.id ? "atual" : "anterior",
     }));
     return [...draftResults(prof.rascunho), ...saved];

@@ -36,22 +36,27 @@
     return tokenRegExp(key).test(text || "");
   }
 
-  function renderNodeText(node, values) {
+  function renderNodeText(node, values, dates) {
+    dates = dates || {};
     const original = (node.text_when_checked || "").trim();
     if (!original) return "";
 
     let text = original;
     const appended = [];
+    const tokenDates = new Set();
     let hasAppendableField = false;
 
     for (const field of node.fields || []) {
-      const raw = (values[valueKey(node.id, field.id)] || "").trim();
+      const key = valueKey(node.id, field.id);
+      const raw = (values[key] || "").trim();
+      const date = raw ? (dates[key] || "").trim() || undefined : undefined;
 
       if (hasFieldToken(original, field.key)) {
         text = text.replace(
           tokenRegExp(field.key),
           raw ? formatFieldValue(field, raw) : EMPTY_VALUE_PLACEHOLDER,
         );
+        if (date) tokenDates.add(date);
         continue;
       }
 
@@ -59,10 +64,13 @@
       if (!raw) continue;
       const unit = field.unit ? field.unit.trim() : "";
       const sep = unit && /^[%°]/.test(unit) ? "" : " ";
-      appended.push(
-        field.label + " " + formatFieldValue(field, raw) + (unit ? sep + unit : ""),
-      );
+      appended.push({
+        text: field.label + " " + formatFieldValue(field, raw) + (unit ? sep + unit : ""),
+        date,
+      });
     }
+
+    if (tokenDates.size) text = text + " (em " + Array.from(tokenDates).join(", ") + ")";
 
     const isList = original.endsWith(":");
 
@@ -70,19 +78,38 @@
       return isList && hasAppendableField ? "" : text;
     }
 
-    return isList
-      ? text + " " + appended.join("; ")
-      : text + " (" + appended.join("; ") + ")";
+    const joined = joinAppended(appended);
+    return isList ? text + " " + joined : text + " (" + joined + ")";
   }
 
-  function generateJustification(data, checkedIds, values) {
+  // Espelha joinAppended() de lib/referral.ts.
+  function joinAppended(items) {
+    const groups = new Map();
+    for (const it of items) {
+      if (it.date) groups.set(it.date, (groups.get(it.date) || []).concat(it.text));
+    }
+    const byRecent = Array.from(groups).sort((a, b) => brDateTime(b[0]) - brDateTime(a[0]));
+    return items
+      .filter((it) => !it.date)
+      .map((it) => it.text)
+      .concat(byRecent.map(([date, texts]) => "em " + date + ": " + texts.join(", ")))
+      .join("; ");
+  }
+
+  function brDateTime(d) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d);
+    return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : 0;
+  }
+
+  function generateJustification(data, checkedIds, values, dates) {
     values = values || {};
+    dates = dates || {};
     const fragments = [];
 
     (function walk(nodes) {
       for (const n of nodes) {
         if (checkedIds.has(n.id)) {
-          const text = renderNodeText(n, values);
+          const text = renderNodeText(n, values, dates);
           if (text) fragments.push(text);
         }
         if (n.children && n.children.length > 0) walk(n.children);

@@ -49,6 +49,10 @@ No editor do ViaSus, no protocolo de encaminhamento:
   do histórico (consulta `resultadosExame` na API do próprio PEC, com a sessão
   do profissional). Campo digitado à mão não é sobrescrito. Datas ficam com o
   profissional. O console mostra quantos resultados foram achados (sem valores).
+- No motivo, os resultados vindos do PEC saem agrupados pela data de
+  realização do exame, do mais recente ao mais antigo:
+  `dislipidemia (em 06/12/2026: colesterol total 250 mg/dL, LDL 60 mg/dL; em 16/09/2026: triglicerídeos 200 mg/dL)`.
+  Valor digitado à mão fica sem data, antes dos blocos.
 - A extensão lê só a Especialidade e os resultados de exames que batem com
   campos do protocolo; **não guarda nem envia** dado do cidadão. Escreve só no
   motivo e no risco.

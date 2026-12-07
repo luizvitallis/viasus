@@ -33,6 +33,9 @@
     // Campos preenchidos com resultado de exame do PEC (chave → origem) e os
     // que o profissional digitou — esses a extensão não sobrescreve mais.
     examValues: {},
+    // Data de realização do exame de cada valor vindo do PEC (dd/mm/aaaa) —
+    // o motivo agrupa os resultados por data.
+    valueDates: {},
     typedKeys: new Set(),
     // Resultados vindos da API do PEC (histórico + rascunho do atendimento).
     apiResults: [],
@@ -82,6 +85,7 @@
     state.checked = new Set();
     state.values = {};
     state.examValues = {};
+    state.valueDates = {};
     state.typedKeys = new Set();
     state.apiResults = [];
     state.apiFetchedAt = 0;
@@ -116,7 +120,7 @@
 
   function recompute() {
     const data = state.protocol.referral_data;
-    state.justification = R.generateJustification(data, state.checked, state.values);
+    state.justification = R.generateJustification(data, state.checked, state.values, state.valueDates);
     state.risk = R.computeRisk(data.tree, state.checked);
     state.copied = false;
   }
@@ -145,17 +149,21 @@
       if (state.typedKeys.has(key)) continue;
       const hit = X.findResult(label, results, type);
       if (hit) {
+        const date = X.formatDate(hit.data);
         const source =
           hit.origem === "atual"
-            ? "do PEC · atendimento atual"
-            : "do PEC · " + (X.formatDate(hit.data) || "atendimento anterior");
+            ? "do PEC · atendimento atual" + (date ? " · " + date : "")
+            : "do PEC · " + (date || "atendimento anterior");
         if (state.values[key] === hit.valor && state.examValues[key] === source) continue;
         state.values[key] = hit.valor;
         state.examValues[key] = source;
+        if (date) state.valueDates[key] = date;
+        else delete state.valueDates[key];
         panel.setFieldValue(key, hit.valor, source);
         changed = true;
       } else if (key in state.examValues) {
         delete state.examValues[key];
+        delete state.valueDates[key];
         state.values[key] = "";
         panel.setFieldValue(key, "", null);
         changed = true;
@@ -275,6 +283,7 @@
     onValue(key, value) {
       state.values[key] = value;
       state.typedKeys.add(key);
+      delete state.valueDates[key];
       if (key in state.examValues) {
         delete state.examValues[key];
         panel.setFieldValue(key, value, null);

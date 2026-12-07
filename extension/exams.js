@@ -14,6 +14,8 @@
   // creatinina" é microalbuminúria antes de ser creatinina).
   const SYNONYMS = [
     ["hba1c", ["hba1c", "hb a1c", "a1c", "hemoglobina glicada", "hemoglobina glicosilada"]],
+    ["vldl", ["vldl"]], // antes de "ldl", que está dentro de "vldl"
+    ["nao_hdl", ["nao hdl", "nao-hdl"]], // antes de "hdl"
     ["hdl", ["hdl"]],
     ["ldl", ["ldl"]],
     ["colesterol_total", ["colesterol total"]],
