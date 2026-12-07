@@ -179,7 +179,11 @@
       if (!state.protocol || state.protocol.id !== protocolId) return;
       state.apiResults = results;
       const atual = results.filter((r) => r.origem === "atual").length;
-      console.info(`[ViaSus] resultados de exames no PEC: ${atual} do atendimento atual, ${results.length - atual} anteriores`);
+      const naTela = PEC.readExamResults().filter((r) => r.origem === "atual").length;
+      console.info(
+        `[ViaSus] resultados de exames: ${naTela} no atendimento em andamento, ` +
+          `${atual} salvos neste atendimento, ${results.length - atual} de atendimentos anteriores`,
+      );
       fillFromExams();
     } catch (err) {
       console.warn("[ViaSus] não consegui buscar os resultados de exames no PEC:", err && err.message);

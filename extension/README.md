@@ -44,7 +44,8 @@ No editor do ViaSus, no protocolo de encaminhamento:
 - Sem internet → usa a última cópia baixada dos protocolos.
 - Campos de resultado do protocolo (ex.: colesterol total, HbA1c) vêm
   preenchidos só com o número do resultado de exame do prontuário: primeiro o
-  do atendimento atual (tela + rascunho do atendimento), depois o mais recente
+  do atendimento atual (tela + cópia do formulário em andamento que o PEC mantém
+  no localStorage, só a do atendimento aberto), depois o mais recente
   do histórico (consulta `resultadosExame` na API do próprio PEC, com a sessão
   do profissional). Campo digitado à mão não é sobrescrito. Datas ficam com o
   profissional. O console mostra quantos resultados foram achados (sem valores).

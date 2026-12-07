@@ -16,9 +16,11 @@
  *                           "Resultado" / "Data de resultado" (InfoLabel: título + valor)
  *       anteriores:         cartão [data-testid="ProntuarioCard.ResultadoExames"] —
  *                           nome, "Realizado em dd/mm/aaaa" e o valor
+ *       em andamento:       cópia local do formulário que o PEC mantém no localStorage
+ *                           ("<acesso>/atendimento/individual/<atendimentoProfissionalId>")
  *       histórico completo: API do próprio PEC (POST /api/graphql, sessão do
  *                           profissional + X-XSRF-TOKEN): resultadosExame do prontuário
- *                           e o rascunho do atendimento em andamento
+ *                           e o id do atendimento do profissional aberto
  *
  * A extensão ESCREVE motivo e risco. Dos resultados de exames, só LÊ os que
  * correspondem a campos do protocolo aberto, para preencher esses campos no
@@ -231,8 +233,35 @@
     return out;
   }
 
+  // Atendimento do profissional aberto (vem da API). Só com ele a cópia local
+  // do formulário é lida — o mesmo computador pode ter atendimentos de outros
+  // cidadãos guardados.
+  let currentAtendimentoProfissionalId = null;
+
+  /**
+   * Resultados lançados neste atendimento: o PEC guarda o formulário em
+   * andamento no localStorage ("<acesso>/atendimento/individual/<id>",
+   * {__version, item}) e o atualiza a cada mudança.
+   */
+  function readCachedFormResults() {
+    if (!currentAtendimentoProfissionalId) return [];
+    const suffix = "/atendimento/individual/" + currentAtendimentoProfissionalId;
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.endsWith(suffix)) continue;
+        const stored = JSON.parse(localStorage.getItem(key));
+        out.push(...draftResults(stored && "item" in stored ? stored.item : stored));
+      }
+    } catch {
+      /* cópia ilegível: fica com as outras fontes */
+    }
+    return out;
+  }
+
   function readExamResults() {
-    return [...readCurrentExamResults(), ...readPreviousExamResults()];
+    return [...readCurrentExamResults(), ...readCachedFormResults(), ...readPreviousExamResults()];
   }
 
   // ---- Histórico completo pela API do próprio PEC (mesma consulta da tela
@@ -274,9 +303,8 @@
   }
 
   /**
-   * Resultados lançados neste atendimento e ainda não finalizados: o PEC
-   * guarda o formulário em andamento como rascunho (JSON). Procura qualquer
-   * objeto com `exame.descricao` + `resultado`.
+   * Resultados de exame dentro de um formulário do atendimento (cópia local ou
+   * rascunho do servidor): qualquer objeto com `exame.descricao` + `resultado`.
    */
   function draftResults(rascunho) {
     let draft;
@@ -307,12 +335,18 @@
     const { atendimento } = await gql(GQL_ATENDIMENTO, { id });
     if (!atendimento || !atendimento.prontuario) return [];
     const prof = atendimento.atendimentoProfissional || {};
+    currentAtendimentoProfissionalId = prof.id || null;
     const { resultadosExame } = await gql(GQL_RESULTADOS, {
       input: { prontuarioId: atendimento.prontuario.id, pageParams: { unpaged: true } },
     });
     const saved = ((resultadosExame && resultadosExame.content) || []).map((r) => ({
       exame: (r.exame && r.exame.descricao) || "",
-      valor: r.resultado != null && String(r.resultado).trim() ? String(r.resultado) : r.especifico && r.especifico.valor != null ? String(r.especifico.valor) : "",
+      valor:
+        r.resultado != null && String(r.resultado).trim()
+          ? String(r.resultado)
+          : r.especifico && r.especifico.valor != null
+            ? String(r.especifico.valor)
+            : "",
       data: r.dataResultado || r.dataRealizacao || "",
       origem: r.atendimentoProfissionalResultado && r.atendimentoProfissionalResultado.id === prof.id ? "atual" : "anterior",
     }));
