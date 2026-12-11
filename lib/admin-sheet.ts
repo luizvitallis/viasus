@@ -28,7 +28,7 @@ export function newAdminItem(layout: AdminSheetLayout): AdminItem {
   return {
     id: crypto.randomUUID(),
     label: "",
-    action: layout === "requisitos" ? "levar" : null,
+    action: layout === "requisitos" ? "levar_no_dia" : null,
   };
 }
 

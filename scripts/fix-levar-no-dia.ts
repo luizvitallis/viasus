@@ -1,10 +1,11 @@
 /**
- * Nos Fluxos Administrativos, "Comprovante de agendamento" é sempre só para
- * levar no dia da consulta: marca a ação `levar_no_dia` em todas as fichas.
+ * Nos Fluxos Administrativos, o que é para levar é levado no dia da consulta:
+ * todo item com a ação "Levar" — e todo "Comprovante de agendamento", qualquer
+ * que seja a ação — passa para `levar_no_dia` em todas as fichas.
  *
  * Uso:
- *   pnpm tsx scripts/fix-comprovante-agendamento.ts          # só mostra o que muda
- *   pnpm tsx scripts/fix-comprovante-agendamento.ts --apply  # grava
+ *   pnpm tsx scripts/fix-levar-no-dia.ts          # só mostra o que muda
+ *   pnpm tsx scripts/fix-levar-no-dia.ts --apply  # grava
  *
  * Com --apply: atualiza admin_data e, se a ficha estiver publicada, publica uma
  * versão nova (mesmo snapshot da versão atual, com a ficha nova) e registra
@@ -59,7 +60,8 @@ async function main() {
       sections: p.admin_data.sections.map((s) => ({
         ...s,
         items: s.items.map((it) => {
-          if (!TARGET.test(it.label.trim()) || it.action === "levar_no_dia") return it;
+          if (it.action === "levar_no_dia") return it;
+          if (it.action !== "levar" && !TARGET.test(it.label.trim())) return it;
           changed++;
           return { ...it, action: "levar_no_dia" };
         }),
@@ -101,7 +103,7 @@ async function main() {
           tenant_id: p.tenant_id,
           version_number: next,
           graph: { ...current.graph, admin_data: sheet } as never,
-          change_note: "Comprovante de agendamento: levar no dia da consulta.",
+          change_note: "Itens para levar: levar no dia da consulta.",
           published_by: null,
           is_current: true,
         })
@@ -116,7 +118,7 @@ async function main() {
         protocol_id: p.id,
         user_id: null,
         action: "publish",
-        payload: { version_number: next, via: "comprovante-agendamento", itens: changed },
+        payload: { version_number: next, via: "levar-no-dia-da-consulta", itens: changed },
       }),
       "auditoria",
     );
