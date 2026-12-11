@@ -164,16 +164,18 @@ export const REFERRAL_CATEGORY_LABEL: Record<ReferralCategory, string> = {
  */
 export type AdminSheetLayout = "requisitos" | "etapas";
 
-export type AdminItemAction = "levar" | "anexar_e_levar" | "apenas_anexar";
+export type AdminItemAction = "levar" | "levar_no_dia" | "anexar_e_levar" | "apenas_anexar";
 
 export const ADMIN_ITEM_ACTIONS: AdminItemAction[] = [
   "levar",
+  "levar_no_dia",
   "anexar_e_levar",
   "apenas_anexar",
 ];
 
 export const ADMIN_ITEM_ACTION_LABEL: Record<AdminItemAction, string> = {
   levar: "Levar",
+  levar_no_dia: "Levar no dia da consulta",
   anexar_e_levar: "Anexar e levar",
   apenas_anexar: "Anexar",
 };

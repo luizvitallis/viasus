@@ -328,7 +328,7 @@ const AdminItemSchema = z.object({
   id: uuidish,
   label: z.string().max(300).default(""),
   note: optText(500),
-  action: z.enum(["levar", "anexar_e_levar", "apenas_anexar"]).nullable().optional(),
+  action: z.enum(["levar", "levar_no_dia", "anexar_e_levar", "apenas_anexar"]).nullable().optional(),
   code: optText(40),
   responsible: optText(200),
   branches: z
