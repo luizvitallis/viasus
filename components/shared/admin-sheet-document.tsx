@@ -207,8 +207,8 @@ function ItemRow({ item, n, nums, items }: ItemRowProps) {
           )}
           {item.action && (
             <span
-              className={`border px-1.5 py-0.5 ${MONO} text-[10px] tracking-[0.1em] whitespace-nowrap ${
-                item.action === "levar"
+              className={`border px-1.5 py-0.5 ${MONO} text-[10px] tracking-[0.1em] text-center max-w-[8.5rem] sm:max-w-none sm:whitespace-nowrap ${
+                item.action === "levar" || item.action === "levar_no_dia"
                   ? "border-stone-400 text-stone-700"
                   : "border-emerald-800 text-emerald-800 bg-emerald-50"
               }`}
