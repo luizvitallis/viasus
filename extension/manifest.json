@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ViaSus — Encaminhamento no e-SUS PEC",
   "short_name": "ViaSus PEC",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Abre o protocolo do ViaSus no encaminhamento e na solicitação de exames do e-SUS PEC e preenche motivo, risco e justificativa.",
   "minimum_chrome_version": "110",
   "icons": {

@@ -173,6 +173,8 @@
   function recompute() {
     const data = state.protocol.referral_data;
     state.justification = R.generateJustification(data, state.checked, state.values, state.valueDates);
+    // Na solicitação de exame, sem indicação marcada não há o que justificar.
+    if (state.kind === "exame" && state.checked.size === 0) state.justification = "";
     state.risk = R.computeRisk(data.tree, state.checked);
     if (state.kind === "exame" && state.justification && state.risk) {
       state.justification += " Classificação de prioridade: " + PRIORITY_TEXT[state.risk] + ".";
@@ -386,6 +388,12 @@
     },
   };
 
+  /** No modal de exames o painel precisa estar dentro da área presa do PEC. */
+  function placePanel(form) {
+    if (!panel) return;
+    panel.attachTo(state.kind === "exame" && form ? PEC.panelContainer(form) : document.documentElement);
+  }
+
   async function tick() {
     // Extensão recarregada/atualizada: esta cópia ficou órfã — sai de cena.
     if (!chrome.runtime || !chrome.runtime.id) {
@@ -422,6 +430,7 @@
       // Painel aberto em outro contexto (ex.: encaminhamento → exame): recria.
       if (panel) panel.destroy();
       panel = globalThis.ViaSusPanel.createPanel(handlers);
+      placePanel(form);
       recompute();
       render();
       fillFromExams();
@@ -429,6 +438,7 @@
       return;
     }
 
+    placePanel(form);
     if (form && state.protocol && !syncing) detectManualEdits(form);
     if (form && state.protocol) {
       fillFromExams();
