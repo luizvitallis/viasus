@@ -93,6 +93,27 @@
     }
   `;
 
+  // Textos que mudam entre o encaminhamento (motivo + risco) e a solicitação de
+  // exames (justificativa, sem campo de prioridade no PEC).
+  const MODE_TEXT = {
+    encaminhamento: {
+      kicker: "ViaSus · Encaminhamento",
+      risk: "Classificação de risco",
+      field: "Motivo",
+      done: "Motivo preenchido no PEC.",
+      edited: "Você editou o motivo no PEC — não vou sobrescrever.",
+      copy: "Copiar motivo",
+    },
+    exame: {
+      kicker: "ViaSus · Solicitação de exame",
+      risk: "Prioridade",
+      field: "Justificativa",
+      done: "Justificativa preenchida no PEC.",
+      edited: "Você editou a justificativa no PEC — não vou sobrescrever.",
+      copy: "Copiar justificativa",
+    },
+  };
+
   function h(tag, attrs, children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -186,7 +207,7 @@
       summary = h("div", { class: "summary" });
       panel = h("div", { class: "panel", role: "complementary", "aria-label": "Protocolo ViaSus" }, [
         h("div", { class: "head" }, [
-          h("span", { class: "kicker" }, "ViaSus · Encaminhamento"),
+          h("span", { class: "kicker" }, (MODE_TEXT[state.mode] || MODE_TEXT.encaminhamento).kicker),
           h("button", { title: "Recolher", "aria-label": "Recolher painel", onclick: () => setCollapsed(true) }, "–"),
         ]),
         h("div", { class: "title" }, [
@@ -219,11 +240,13 @@
     function renderSummary(state) {
       summary.replaceChildren();
       const count = state.checked.size;
+      const txt = MODE_TEXT[state.mode] || MODE_TEXT.encaminhamento;
 
-      // Classificação de risco
-      const riskRow = h("div", { class: "row" }, [h("span", { class: "label" }, "Classificação de risco")]);
+      // Classificação de risco (na solicitação de exames, vai no fim da justificativa)
+      const riskRow = h("div", { class: "row" }, [h("span", { class: "label" }, txt.risk)]);
       if (state.risk) riskRow.append(riskBadge(state.risk));
       else riskRow.append(h("span", { class: "muted" }, count ? "itens marcados sem risco definido" : "marque os itens"));
+      if (state.mode === "exame" && state.risk) riskRow.append(h("span", { class: "muted" }, "incluída na justificativa"));
       summary.append(riskRow);
 
       if (state.riskStatus === "overridden" && state.risk) {
@@ -249,7 +272,7 @@
       // Motivo do encaminhamento
       const len = state.justification.length;
       const motivoRow = h("div", { class: "row" }, [
-        h("span", { class: "label" }, "Motivo"),
+        h("span", { class: "label" }, txt.field),
         h("span", { class: len > state.maxChars ? "warn" : "muted" }, len + "/" + state.maxChars + " caracteres"),
       ]);
       summary.append(motivoRow);
@@ -257,11 +280,11 @@
         summary.append(h("span", { class: "warn" }, "Texto acima do limite do PEC — o PEC pode cortar o final. Reduza os itens ou resultados."));
       }
       if (state.motivoStatus === "ok" && count) {
-        summary.append(h("span", { class: "ok" }, "Motivo preenchido no PEC."));
+        summary.append(h("span", { class: "ok" }, txt.done));
       } else if (state.motivoStatus === "edited") {
         summary.append(
           h("div", { class: "row" }, [
-            h("span", { class: "warn" }, "Você editou o motivo no PEC — não vou sobrescrever."),
+            h("span", { class: "warn" }, txt.edited),
             h("button", { class: "btn", onclick: handlers.onReplaceMotivo }, "Substituir pelo gerado"),
           ]),
         );
@@ -269,7 +292,7 @@
         summary.append(
           h("div", { class: "row" }, [
             h("span", { class: "warn" }, "Não consegui escrever no campo. Copie e cole:"),
-            h("button", { class: "btn primary", onclick: handlers.onCopy }, state.copied ? "Copiado ✓" : "Copiar motivo"),
+            h("button", { class: "btn primary", onclick: handlers.onCopy }, state.copied ? "Copiado ✓" : txt.copy),
           ]),
         );
       }

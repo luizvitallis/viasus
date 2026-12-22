@@ -9,6 +9,10 @@
  *                           valores ELETIVO | PRIORITARIO | URGENCIA | EMERGENCIA
  *   - Motivo:               editor Draft.js (react-rte), contenteditable com
  *                           aria-label "Insira o motivo do encaminhamento", 1000 caracteres
+ *   - Solicitação de exames (modal do Plano, PEC 5.6.5): exames escolhidos como
+ *                           "DESCRIÇÃO - CÓDIGO SIGTAP"; justificativa em
+ *                           textarea[name="justificativa"] ("Insira a justificativa do
+ *                           procedimento."), 500 caracteres; sem campo de prioridade
  *   - Resultados de exames (leitura, mapeado do código do PEC 5.6):
  *       atendimento atual:  seção "Resultados de exames" do Objetivo (perto de
  *                           [data-testid="botaoAdicionarResultadoExames"]), bloco
@@ -58,6 +62,44 @@
     if (!input) return null;
     const root = input.closest("form") || input.closest('[role="region"]') || document.body;
     return { root, especialidadeInput: input };
+  }
+
+  // ---- Solicitação de exames (modal do Plano): o exame escolhido aparece como
+  // "DESCRIÇÃO - CÓDIGO SIGTAP" e a justificativa é um <textarea> comum.
+  const JUSTIFICATIVA_MAX_CHARS = 500;
+
+  /** Modal "Solicitação de exames" aberto, ou null. */
+  function findExamForm() {
+    const textarea = Array.from(document.querySelectorAll('textarea[name="justificativa"]')).find((t) =>
+      /justificativa do procedimento/i.test(t.placeholder || ""),
+    );
+    if (!textarea) return null;
+    const root = textarea.closest('[role="dialog"]') || textarea.closest("form") || document.body;
+    return { root, textarea };
+  }
+
+  /** Texto dos exames escolhidos no modal (sem a lista de busca nem os campos). */
+  function getSelectedExamsText(form) {
+    const clone = form.root.cloneNode(true);
+    clone.querySelectorAll('[role="listbox"], textarea, input').forEach((el) => el.remove());
+    return normalize(clone.textContent);
+  }
+
+  function readJustificativa(form) {
+    return (form.textarea.value || "").replace(/\s+/g, " ").trim();
+  }
+
+  /** Escreve na justificativa (React controlado: valor nativo + evento input). */
+  function writeJustificativa(form, text) {
+    const el = form.textarea;
+    if (!el.isConnected) return false;
+    if (el.value !== text) {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+      setter.call(el, text);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    return el.isConnected && el.value === text;
   }
 
   function getEspecialidade(form) {
@@ -357,6 +399,11 @@
     readExamResults,
     fetchExamResults,
     MOTIVO_MAX_CHARS,
+    JUSTIFICATIVA_MAX_CHARS,
+    findExamForm,
+    getSelectedExamsText,
+    readJustificativa,
+    writeJustificativa,
     normalize,
     findForm,
     getEspecialidade,

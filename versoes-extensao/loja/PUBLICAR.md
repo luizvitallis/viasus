@@ -90,6 +90,7 @@ Ao abrir um encaminhamento para serviço especializado no PEC e escolher a espec
 
 • o campo "Motivo do encaminhamento" é preenchido com um texto padronizado, já com os critérios do protocolo;
 • a "Classificação de risco" é marcada com o maior risco entre os itens marcados (Eletivo, Prioritário, Urgência ou Emergência);
+• na Solicitação de exames (ex.: endoscopia digestiva alta, colonoscopia), o protocolo do exame escolhido abre ao lado e a "Justificativa do procedimento" é preenchida com as indicações marcadas e a classificação de prioridade;
 • os campos de resultado de exame do protocolo (ex.: colesterol total, HbA1c) já vêm preenchidos com o valor dos resultados registrados no prontuário — do atendimento atual ou do histórico de resultados do PEC — e o profissional confere;
 • situações de emergência mostram o alerta para encaminhar à UPA / SAMU 192.
 
@@ -107,7 +108,7 @@ Funciona apenas no e-SUS PEC de Caucaia (esus.caucaia.ce.gov.br). Não é produt
 **Finalidade única (Single purpose):**
 
 ```
-Mostrar, dentro do formulário de encaminhamento do e-SUS PEC de Caucaia, o protocolo de encaminhamento do ViaSus da especialidade escolhida e preencher os campos "Motivo do encaminhamento" e "Classificação de risco" conforme os itens que o profissional marca, usando os resultados de exames já registrados no prontuário.
+Mostrar, dentro do encaminhamento e da solicitação de exames do e-SUS PEC de Caucaia, o protocolo do ViaSus da especialidade ou do exame escolhido e preencher os campos "Motivo do encaminhamento" e "Classificação de risco" (ou a "Justificativa do procedimento") conforme os itens que o profissional marca, usando os resultados de exames já registrados no prontuário.
 ```
 
 **Justificativa da permissão `storage`:**

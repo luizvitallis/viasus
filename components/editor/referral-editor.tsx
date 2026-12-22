@@ -134,6 +134,16 @@ export function ReferralEditor({
     setData((d) => ({ ...d, especialidade_sisreg: text || null }));
     markDirty();
   };
+  // Texto livre separado por vírgula; guarda a lista sem vazios.
+  const [examesText, setExamesText] = useState(
+    (initialData?.exames_pec ?? []).join(", "),
+  );
+  const updateExames = (text: string) => {
+    setExamesText(text);
+    const list = text.split(",").map((t) => t.trim()).filter(Boolean);
+    setData((d) => ({ ...d, exames_pec: list.length ? list : null }));
+    markDirty();
+  };
   const updateClosing = (text: string) => {
     setData((d) => ({ ...d, closing: text }));
     markDirty();
@@ -335,6 +345,29 @@ export function ReferralEditor({
             <p className="text-xs text-stone-500">
               Quando o profissional escolher esta especialidade no
               encaminhamento do PEC, a extensão ViaSus abre este protocolo.
+            </p>
+          </div>
+
+          {/* Exames no e-SUS PEC (solicitação de exames) */}
+          <div className="space-y-2">
+            <label
+              htmlFor="exames-pec"
+              className="block font-mono text-[11px] uppercase tracking-[0.18em] text-stone-700"
+            >
+              Exames no e-SUS PEC
+            </label>
+            <input
+              id="exames-pec"
+              value={examesText}
+              onChange={(e) => updateExames(e.target.value)}
+              placeholder="COLONOSCOPIA, 0209010029"
+              className="w-full border-2 border-stone-300 px-3 py-2 text-sm font-mono focus-visible:border-emerald-800 focus-visible:outline-none"
+            />
+            <p className="text-xs text-stone-500">
+              Para protocolos de solicitação de exame: nome ou código SIGTAP do
+              exame, separados por vírgula. Quando o profissional escolher esse
+              exame na Solicitação de exames do PEC, a extensão abre este
+              protocolo e preenche a justificativa.
             </p>
           </div>
 

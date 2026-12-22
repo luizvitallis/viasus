@@ -140,6 +140,13 @@ export interface ReferralData {
    * o protocolo certo.
    */
   especialidade_sisreg?: string | null;
+  /**
+   * Protocolos de solicitação de exame: termos que identificam o exame na tela
+   * "Solicitação de exames" do e-SUS PEC — nome ou código SIGTAP (ex.:
+   * "COLONOSCOPIA", "0209010029"). A extensão abre o protocolo quando um dos
+   * exames escolhidos contém algum desses termos.
+   */
+  exames_pec?: string[] | null;
   introduction?: string;
   closing?: string;
   tree: ReferralNode[];

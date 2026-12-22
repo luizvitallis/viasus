@@ -6,11 +6,12 @@ function showStatus(res) {
   status.className = res.error ? "err" : "";
 
   if (res.error) status.append("Erro: " + res.error);
-  const withSpec = (res.protocols || []).filter((p) => p.especialidade_sisreg);
+  const exames = (p) => (p.referral_data && p.referral_data.exames_pec) || [];
+  const withSpec = (res.protocols || []).filter((p) => p.especialidade_sisreg || exames(p).length);
   const head = document.createElement("div");
   head.textContent =
     withSpec.length +
-    " protocolo(s) ligado(s) a uma especialidade do PEC" +
+    " protocolo(s) ligado(s) ao PEC (especialidade ou exame)" +
     (res.stale ? " (cópia salva — sem conexão)" : "") +
     ":";
   status.append(head);
@@ -18,7 +19,8 @@ function showStatus(res) {
   const ul = document.createElement("ul");
   for (const p of withSpec) {
     const li = document.createElement("li");
-    li.textContent = p.especialidade_sisreg + " → " + p.title + " (v" + p.version_number + ")";
+    const alvo = p.especialidade_sisreg || "Exame: " + exames(p)[0];
+    li.textContent = alvo + " → " + p.title + " (v" + p.version_number + ")";
     ul.append(li);
   }
   status.append(ul);
@@ -28,7 +30,7 @@ function showStatus(res) {
     const note = document.createElement("div");
     note.className = "muted";
     note.textContent =
-      without + " publicado(s) sem especialidade do PEC definida — não abrem no PEC.";
+      without + " publicado(s) sem especialidade nem exame do PEC definidos — não abrem no PEC.";
     status.append(note);
   }
 }
