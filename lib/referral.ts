@@ -15,10 +15,9 @@ import {
 
 export function emptyReferralData(): ReferralData {
   return {
-    introduction:
-      "Encaminho paciente para avaliação especializada por:",
-    closing:
-      "Solicito vaga em ambulatório especializado conforme regulação local.",
+    // Sem abertura/fechamento: a justificativa traz só os itens marcados.
+    introduction: "",
+    closing: "",
     tree: [],
   };
 }

@@ -68,6 +68,22 @@
   // "DESCRIÇÃO - CÓDIGO SIGTAP" e a justificativa é um <textarea> comum.
   const JUSTIFICATIVA_MAX_CHARS = 500;
 
+  /**
+   * Onde o painel deve ficar na página. Os modais do PEC prendem o foco
+   * (focus-trap): clique ou foco fora do elemento preso é cancelado. Por isso,
+   * com o modal de exames aberto, o painel vai para dentro desse elemento — o
+   * filho do portal do modal que envolve janela e fundo escuro.
+   */
+  function panelContainer(form) {
+    const dialog = form && form.textarea && form.textarea.closest('[role="dialog"]');
+    if (!dialog) return document.documentElement;
+    let el = dialog;
+    while (el.parentElement && el.parentElement.parentElement && el.parentElement.parentElement !== document.body) {
+      el = el.parentElement;
+    }
+    return el.parentElement && el.parentElement.parentElement === document.body ? el : dialog;
+  }
+
   /** Modal "Solicitação de exames" aberto, ou null. */
   function findExamForm() {
     const textarea = Array.from(document.querySelectorAll('textarea[name="justificativa"]')).find((t) =>
@@ -401,6 +417,7 @@
     MOTIVO_MAX_CHARS,
     JUSTIFICATIVA_MAX_CHARS,
     findExamForm,
+    panelContainer,
     getSelectedExamsText,
     readJustificativa,
     writeJustificativa,

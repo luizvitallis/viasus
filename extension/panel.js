@@ -325,6 +325,10 @@
       activeElement() {
         return shadow.activeElement;
       },
+      /** Garante o painel dentro de `parent` (move sem perder o conteúdo). */
+      attachTo(parent) {
+        if (parent && host.parentNode !== parent) parent.append(host);
+      },
       destroy() {
         host.remove();
       },
