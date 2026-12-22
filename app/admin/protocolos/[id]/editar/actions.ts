@@ -249,6 +249,7 @@ const ReferralNodeSchema: z.ZodType<ReferralNodeShape> = z.lazy(() =>
 
 const ReferralDataSchema = z.object({
   especialidade_sisreg: z.string().max(200).nullable().optional(),
+  exames_pec: z.array(z.string().max(120)).max(20).nullable().optional(),
   introduction: z.string().optional(),
   closing: z.string().optional(),
   tree: z.array(ReferralNodeSchema),

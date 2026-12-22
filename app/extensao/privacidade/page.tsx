@@ -11,9 +11,9 @@ const sections = [
   {
     title: "O que a extensão faz",
     body: [
-      "A extensão ViaSus PEC atua apenas nas páginas do e-SUS PEC do município (https://esus.caucaia.ce.gov.br). Quando o profissional abre um encaminhamento para serviço especializado, ela lê o campo Especialidade para saber qual protocolo de encaminhamento do ViaSus mostrar no painel lateral.",
+      "A extensão ViaSus PEC atua apenas nas páginas do e-SUS PEC do município (https://esus.caucaia.ce.gov.br). Quando o profissional abre um encaminhamento para serviço especializado, ela lê o campo Especialidade para saber qual protocolo de encaminhamento do ViaSus mostrar no painel lateral. Na Solicitação de exames, ela lê quais exames foram escolhidos (nome e código SIGTAP) para abrir o protocolo de solicitação daquele exame.",
       "Quando o protocolo tem campos de resultado de exame (ex.: colesterol total, HbA1c), a extensão consulta, no próprio PEC e com a sessão do profissional, os resultados de exames do prontuário — os lançados no atendimento atual e o histórico de resultados (o mesmo da tela “Histórico de resultados de exames”) — e preenche no painel só os campos correspondentes, com o valor numérico. A consulta pede só os dados dos exames, nenhum dado de identificação do cidadão. O profissional confere e pode alterar qualquer valor.",
-      "Conforme o profissional marca os itens do protocolo, a extensão escreve nos campos Motivo do encaminhamento e Classificação de risco do formulário. Além da Especialidade e dos resultados de exames, ela não lê nenhum outro campo do prontuário.",
+      "Conforme o profissional marca os itens do protocolo, a extensão escreve nos campos Motivo do encaminhamento e Classificação de risco do formulário — ou, na Solicitação de exames, no campo Justificativa do procedimento. Além da Especialidade, dos exames escolhidos e dos resultados de exames, ela não lê nenhum outro campo do prontuário.",
     ],
   },
   {
@@ -68,7 +68,7 @@ export default function ExtensionPrivacyPage() {
         <h1 className="mt-4 font-serif font-semibold text-3xl sm:text-4xl text-stone-950 leading-tight">
           Política de privacidade
         </h1>
-        <p className="mt-3 text-stone-600">Atualizada em 7 de dezembro de 2026.</p>
+        <p className="mt-3 text-stone-600">Atualizada em 22 de dezembro de 2026.</p>
 
         <div className="mt-10 border-2 border-stone-900 bg-white divide-y-2 divide-stone-200">
           {sections.map((s) => (

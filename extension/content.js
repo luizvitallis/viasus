@@ -1,10 +1,14 @@
 /**
  * Orquestra a extensão na página do PEC:
- *   1. Observa o campo "Especialidade" do encaminhamento.
- *   2. Se existir protocolo ViaSus publicado para essa especialidade, abre o painel.
+ *   1. Observa o campo "Especialidade" do encaminhamento e os exames escolhidos
+ *      no modal "Solicitação de exames".
+ *   2. Se existir protocolo ViaSus publicado para essa especialidade (ou para
+ *      esse exame), abre o painel.
  *   3. A cada item marcado, reescreve o "Motivo do encaminhamento" e marca a
- *      "Classificação de risco" com o maior risco entre os itens.
- *   4. Se o profissional editar o motivo ou trocar o risco à mão, a extensão
+ *      "Classificação de risco" com o maior risco entre os itens — ou, na
+ *      solicitação de exames, reescreve a "Justificativa do procedimento" com a
+ *      prioridade no fim (a tela de exames não tem campo de prioridade).
+ *   4. Se o profissional editar o texto ou trocar o risco à mão, a extensão
  *      para de sobrescrever aquele campo (e oferece voltar ao gerado).
  */
 (function () {
@@ -23,10 +27,21 @@
   const VALUE_DEBOUNCE_MS = 450;
   const API_REFRESH_MS = 15000;
 
+  // Prioridade escrita no fim da justificativa de exame.
+  const PRIORITY_TEXT = {
+    emergencia: "VERMELHO (emergência)",
+    urgencia: "AMARELO (urgência)",
+    prioritario: "VERDE (prioritário)",
+    eletivo: "AZUL (eletivo)",
+  };
+
   const state = {
     protocols: [],
     config: null,
-    especialidade: "",
+    // O que abre o protocolo agora: "esp:<especialidade>" ou "exame:<protocolo>".
+    contextKey: "",
+    // "encaminhamento" (motivo + risco) ou "exame" (justificativa do procedimento).
+    kind: "encaminhamento",
     protocol: null,
     checked: new Set(),
     values: {},
@@ -80,6 +95,42 @@
     );
   }
 
+  /** Protocolo cujos "Exames no e-SUS PEC" aparecem entre os exames escolhidos. */
+  function findExamProtocol(selectedText) {
+    if (!selectedText) return null;
+    return (
+      state.protocols.find((p) =>
+        ((p.referral_data && p.referral_data.exames_pec) || []).some(
+          (t) => t && selectedText.includes(PEC.normalize(t)),
+        ),
+      ) || null
+    );
+  }
+
+  /**
+   * Onde o profissional está. O modal de Solicitação de exames fica por cima
+   * do atendimento, então vence; senão, o formulário de encaminhamento.
+   */
+  function currentContext() {
+    const exam = PEC.findExamForm();
+    if (exam) {
+      const protocol = findExamProtocol(PEC.getSelectedExamsText(exam));
+      return { kind: "exame", form: exam, key: protocol ? "exame:" + protocol.id : "", protocol };
+    }
+    const form = PEC.findForm();
+    const especialidade = form ? PEC.getEspecialidade(form) : "";
+    return {
+      kind: "encaminhamento",
+      form,
+      key: especialidade ? "esp:" + especialidade : "",
+      protocol: findProtocol(especialidade),
+    };
+  }
+
+  function currentForm() {
+    return state.kind === "exame" ? PEC.findExamForm() : PEC.findForm();
+  }
+
   function resetSelection(protocol) {
     state.protocol = protocol;
     state.checked = new Set();
@@ -107,7 +158,8 @@
       motivoStatus: state.motivoStatus,
       riskStatus: state.riskStatus,
       copied: state.copied,
-      maxChars: PEC.MOTIVO_MAX_CHARS,
+      mode: state.kind,
+      maxChars: state.kind === "exame" ? PEC.JUSTIFICATIVA_MAX_CHARS : PEC.MOTIVO_MAX_CHARS,
       baseUrl: state.config ? state.config.baseUrl : "",
       tenant: state.config ? state.config.tenant : "",
       valueKey: R.valueKey,
@@ -122,6 +174,9 @@
     const data = state.protocol.referral_data;
     state.justification = R.generateJustification(data, state.checked, state.values, state.valueDates);
     state.risk = R.computeRisk(data.tree, state.checked);
+    if (state.kind === "exame" && state.justification && state.risk) {
+      state.justification += " Classificação de prioridade: " + PRIORITY_TEXT[state.risk] + ".";
+    }
     state.copied = false;
   }
 
@@ -206,37 +261,48 @@
     syncTimer = setTimeout(sync, delay);
   }
 
-  /** Escreve motivo e risco no PEC, respeitando edições manuais. */
+  /** Escreve motivo e risco (ou a justificativa do exame) no PEC, respeitando edições manuais. */
   async function sync() {
     if (syncing) {
       syncAgain = true;
       return;
     }
-    const form = PEC.findForm();
+    const form = currentForm();
     if (!form || !state.protocol) return;
     syncing = true;
     const focused = panel && panel.activeElement();
 
     try {
-      if (state.motivoStatus !== "edited") {
-        const editor = PEC.getMotivoEditor(form);
-        const text = state.justification;
-        if (!editor) {
-          state.motivoStatus = "failed";
-        } else if (text || state.lastWrittenMotivo !== null) {
-          const ok = await PEC.writeMotivo(editor, text);
-          state.motivoStatus = ok ? "ok" : "failed";
-          state.lastWrittenMotivo = text;
+      if (state.kind === "exame") {
+        if (state.motivoStatus !== "edited") {
+          const text = state.justification;
+          if (text || state.lastWrittenMotivo !== null) {
+            const ok = PEC.writeJustificativa(form, text);
+            state.motivoStatus = ok ? "ok" : "failed";
+            state.lastWrittenMotivo = text;
+          }
         }
-      }
+      } else {
+        if (state.motivoStatus !== "edited") {
+          const editor = PEC.getMotivoEditor(form);
+          const text = state.justification;
+          if (!editor) {
+            state.motivoStatus = "failed";
+          } else if (text || state.lastWrittenMotivo !== null) {
+            const ok = await PEC.writeMotivo(editor, text);
+            state.motivoStatus = ok ? "ok" : "failed";
+            state.lastWrittenMotivo = text;
+          }
+        }
 
-      if (state.riskStatus !== "overridden") {
-        // Sem risco nos marcados: volta ao padrão do PEC (Eletivo) se já tínhamos mexido.
-        const target = state.risk || (state.lastWrittenRisk ? "eletivo" : null);
-        if (target) {
-          const ok = PEC.setRisk(form, target);
-          state.riskStatus = ok ? "ok" : "failed";
-          state.lastWrittenRisk = target;
+        if (state.riskStatus !== "overridden") {
+          // Sem risco nos marcados: volta ao padrão do PEC (Eletivo) se já tínhamos mexido.
+          const target = state.risk || (state.lastWrittenRisk ? "eletivo" : null);
+          if (target) {
+            const ok = PEC.setRisk(form, target);
+            state.riskStatus = ok ? "ok" : "failed";
+            state.lastWrittenRisk = target;
+          }
         }
       }
     } finally {
@@ -256,12 +322,21 @@
   function detectManualEdits(form) {
     let changed = false;
     if (state.motivoStatus === "ok" && state.lastWrittenMotivo !== null) {
-      const editor = PEC.getMotivoEditor(form);
       const expected = state.lastWrittenMotivo.replace(/\s+/g, " ").trim();
-      if (editor && PEC.readMotivo(editor) !== expected) {
+      let current = null;
+      if (state.kind === "exame") current = PEC.readJustificativa(form);
+      else {
+        const editor = PEC.getMotivoEditor(form);
+        if (editor) current = PEC.readMotivo(editor);
+      }
+      if (current !== null && current !== expected) {
         state.motivoStatus = "edited";
         changed = true;
       }
+    }
+    if (state.kind === "exame") {
+      if (changed) render();
+      return;
     }
     if (state.riskStatus === "ok" && state.lastWrittenRisk) {
       if (PEC.getRisk(form) !== state.lastWrittenRisk) {
@@ -319,15 +394,16 @@
       panel = null;
       return;
     }
-    const form = PEC.findForm();
-    const especialidade = form ? PEC.getEspecialidade(form) : "";
+    let ctx = currentContext();
+    const form = ctx.form;
 
-    if (especialidade !== state.especialidade) {
-      state.especialidade = especialidade;
-      if (especialidade && Date.now() - state.loadedAt > 5 * 60 * 1000) {
+    if (ctx.key !== state.contextKey) {
+      state.contextKey = ctx.key;
+      if (ctx.key && Date.now() - state.loadedAt > 5 * 60 * 1000) {
         await loadProtocols(false);
+        ctx = currentContext();
       }
-      const protocol = findProtocol(especialidade);
+      const protocol = ctx.protocol;
       if (!protocol) {
         if (panel) panel.destroy();
         panel = null;
@@ -335,10 +411,17 @@
         return;
       }
       resetSelection(protocol);
-      // Motivo já digitado antes de abrir o protocolo: não sobrescreve.
-      const editor = PEC.getMotivoEditor(form);
-      if (editor && PEC.readMotivo(editor)) state.motivoStatus = "edited";
-      if (!panel) panel = globalThis.ViaSusPanel.createPanel(handlers);
+      state.kind = ctx.kind;
+      // Texto já digitado antes de abrir o protocolo: não sobrescreve.
+      if (state.kind === "exame") {
+        if (PEC.readJustificativa(form)) state.motivoStatus = "edited";
+      } else {
+        const editor = PEC.getMotivoEditor(form);
+        if (editor && PEC.readMotivo(editor)) state.motivoStatus = "edited";
+      }
+      // Painel aberto em outro contexto (ex.: encaminhamento → exame): recria.
+      if (panel) panel.destroy();
+      panel = globalThis.ViaSusPanel.createPanel(handlers);
       recompute();
       render();
       fillFromExams();
@@ -356,7 +439,7 @@
   // Começa a observar já; a lista de protocolos chega quando a busca terminar
   // (tick refaz a casa da especialidade quando a lista muda).
   loadProtocols(false).then(() => {
-    state.especialidade = "";
+    state.contextKey = "";
     tick();
   });
   const interval = setInterval(tick, TICK_MS);

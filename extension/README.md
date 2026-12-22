@@ -1,9 +1,11 @@
 # Extensão ViaSus para o e-SUS PEC
 
-Abre o protocolo de encaminhamento do ViaSus dentro do PEC. Conforme o
-profissional marca os itens, a extensão preenche o **Motivo do
-encaminhamento** e marca a **Classificação de risco** com o maior risco
-entre os itens marcados.
+Abre o protocolo do ViaSus dentro do PEC. Conforme o profissional marca os
+itens, a extensão preenche o **Motivo do encaminhamento** e marca a
+**Classificação de risco** com o maior risco entre os itens marcados — ou,
+na **Solicitação de exames**, preenche a **Justificativa do procedimento**
+(500 caracteres) com a classificação de prioridade no fim, já que essa tela
+do PEC não tem campo de prioridade.
 
 Funciona no Chrome e no Edge, no PEC de produção de Caucaia
 (`https://esus.caucaia.ce.gov.br`) e no PEC de treinamento instalado na
@@ -37,6 +39,9 @@ No editor do ViaSus, no protocolo de encaminhamento:
 ## Como se comporta
 
 - Escolheu a especialidade no encaminhamento → abre o painel.
+- Escolheu na Solicitação de exames um exame que está em "Exames no e-SUS PEC"
+  de algum protocolo (nome ou código SIGTAP, ex.: `COLONOSCOPIA`,
+  `0209010029`) → abre o painel desse protocolo.
 - Marcou itens → motivo e risco atualizados no formulário do PEC.
 - Editou o motivo ou trocou o risco à mão → a extensão para de sobrescrever
   aquele campo e oferece voltar ao gerado.
